@@ -17,3 +17,68 @@ jobs:
       - run: npm run release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  android:
+    needs: build            # runs after the Windows release has been created
+    runs-on: ubuntu-latest
+    env:
+      KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+    steps:
+      - name: Check signing secrets
+        run: |
+          if [ -z "$KEYSTORE_B64" ] || [ -z "$KS_PASS" ]; then
+            echo "::error::Add ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD in Settings > Secrets and variables > Actions"
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Prepare mobile web files
+        run: |
+          VER=$(node -p "require('./package.json').version")
+          echo "VER=$VER" >> "$GITHUB_ENV"
+          mkdir -p android-build/www
+          cp -r app/. android-build/www/
+          cp mobile.js mobile.css android-build/www/
+          cd android-build/www
+          echo "const MIDO_VERSION='$VER';" > version.js
+          sed -i 's|<meta charset="utf-8">|<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">|' index.html
+          sed -i 's|<link rel="stylesheet" href="style.css">|<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="mobile.css">|' index.html
+          sed -i 's|<script src="app.js"></script>|<script src="version.js"></script><script src="mobile.js"></script><script src="app.js"></script>|' index.html
+          grep -q 'name="viewport"' index.html && grep -q 'mobile.css' index.html && grep -q 'mobile.js' index.html
+      - name: Create Android project
+        working-directory: android-build
+        run: |
+          echo '{"name":"mido-android","version":"1.0.0","private":true}' > package.json
+          echo '{"appId":"com.mido.player","appName":"MIDO","webDir":"www"}' > capacitor.config.json
+          npm install @capacitor/core@8 @capacitor/android@8 @capacitor/cli@8
+          npx cap add android
+      - name: Set icon and version
+        working-directory: android-build/android/app
+        run: |
+          rm -rf src/main/res/mipmap-anydpi-v26
+          for f in src/main/res/mipmap-*/ic_launcher.png src/main/res/mipmap-*/ic_launcher_round.png; do
+            convert "$GITHUB_WORKSPACE/build/icon.png" -resize "$(identify -format '%wx%h' "$f")" "$f"
+          done
+          IFS=. read -r a b c <<< "$VER"
+          sed -i "s/versionCode 1$/versionCode $((a*10000+b*100+c))/; s/versionName \"1.0\"/versionName \"$VER\"/" build.gradle
+          grep -q "versionName \"$VER\"" build.gradle
+      - name: Build APK
+        working-directory: android-build/android
+        run: ./gradlew assembleRelease --no-daemon
+      - name: Sign APK
+        run: |
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/mido.p12"
+          "$BT/zipalign" -p -f 4 android-build/android/app/build/outputs/apk/release/app-release-unsigned.apk aligned.apk
+          "$BT/apksigner" sign --ks "$RUNNER_TEMP/mido.p12" --ks-key-alias mido --ks-pass env:KS_PASS --key-pass env:KS_PASS --out "MIDO-$VER.apk" aligned.apk
+      - name: Upload to the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload "v$VER" "MIDO-$VER.apk" --clobber
