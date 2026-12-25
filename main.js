@@ -1,5 +1,4 @@
-const {app,BrowserWindow,ipcMain,dialog,Notification}=require('electron');const {autoUpdater}=require('electron-updater');
-const path=require('path'),{pathToFileURL}=require('url');
+const {app,BrowserWindow,ipcMain,dialog,Notification,globalShortcut}=require('electron');const path=require('path'),{pathToFileURL}=require('url');
 let w,ready=false;
 if(!app.requestSingleInstanceLock())app.quit();
 app.on('second-instance',()=>{w.restore();w.focus()});
