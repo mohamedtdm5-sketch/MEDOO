@@ -46,6 +46,25 @@ function updateMediaSession(){
   }catch{}
 }
 setupHeadphoneControls();
+// Receive Bluetooth headphone controls from Windows
+api.onMediaKey(action=>{
+  if(action==='next'){
+    step(1);
+  }
+  else if(action==='previous'){
+    step(-1);
+  }
+  else if(action==='pause'){
+    v.pause();
+  }
+  else if(action==='play-pause'){
+    if(v.paused){
+      v.play().catch(()=>{});
+    }else{
+      v.pause();
+    }
+  }
+});
 async function add(){for(const s of await api.pick())if(!songs.some(x=>x.url==s.url))songs.push(s);save('songs',songs);queue=songs;render()}
 function rows(list){const b=$('body');if(!list.length)b.append(el('p','','لا توجد أغانٍ هنا بعد'));
   for(const s of list){const r=el('div','it'+(s.url==now?.url?' on':''),'',()=>play(s,list));
