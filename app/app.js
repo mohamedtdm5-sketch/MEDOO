@@ -6,9 +6,46 @@ const themes=['البنفسجي العصري','الأزرق الكلاسيكي',
 function el(tag,cls,text,fn){const e=document.createElement(tag);e.className=cls;e.textContent=text;if(fn)e.onclick=x=>{x.stopPropagation();fn()};return e}
 function setTheme(t){theme=t;save('theme',t);document.body.dataset.t=t;$('art').src=`art/h${t}.png`;$('foot').src=`art/f${t}.png`}
 function play(s,q){if(!s)return;now=s;if(q)queue=q;v.src=s.url;v.play().catch(()=>{});$('title').textContent=s.title;$('by').textContent=s.by;
-  document.querySelector('header').classList.toggle('vid',/\.(mp4|webm|m4v|mov|mkv)$/i.test(s.url));render()}
+  document.querySelector('header').classList.toggle('vid',/\.(mp4|webm|m4v|mov|mkv)$/i.test(s.url));updateMediaSession();render()}
 function step(d){if(!queue.length)return;let i=queue.findIndex(s=>s.url==now?.url);
   i=shuffle?Math.floor(Math.random()*queue.length):(i+d+queue.length)%queue.length;play(queue[i])}
+
+// Bluetooth/headphone media controls (Media Session API)
+function setupHeadphoneControls(){
+  if(!('mediaSession' in navigator)) return;
+  const ms=navigator.mediaSession;
+  const actions={
+    play:()=>v.play().catch(()=>{}),
+    pause:()=>v.pause(),
+    nexttrack:()=>step(1),
+    previoustrack:()=>step(-1),
+    stop:()=>v.pause()
+  };
+  for(const [name,handler] of Object.entries(actions)){
+    try{ms.setActionHandler(name,handler)}catch{}
+  }
+  try{ms.setPositionState({duration:Number.isFinite(v.duration)?v.duration:0,playbackRate:1,position:0})}catch{}
+}
+function updateMediaSession(){
+  if(!('mediaSession' in navigator)) return;
+  try{
+    if(now) navigator.mediaSession.metadata=new MediaMetadata({
+      title:now.title||'MIDO',
+      artist:now.by||'',
+      album:'MIDO',
+      artwork:[]
+    });
+    navigator.mediaSession.playbackState=v.paused?'paused':'playing';
+    if(Number.isFinite(v.duration)&&v.duration>0){
+      navigator.mediaSession.setPositionState({
+        duration:v.duration,
+        playbackRate:v.playbackRate||1,
+        position:Math.min(v.currentTime,v.duration)
+      });
+    }
+  }catch{}
+}
+setupHeadphoneControls();
 async function add(){for(const s of await api.pick())if(!songs.some(x=>x.url==s.url))songs.push(s);save('songs',songs);queue=songs;render()}
 function rows(list){const b=$('body');if(!list.length)b.append(el('p','','لا توجد أغانٍ هنا بعد'));
   for(const s of list){const r=el('div','it'+(s.url==now?.url?' on':''),'',()=>play(s,list));
@@ -35,12 +72,12 @@ api.onUpdate((t,ver)=>{status={loading:'جاري تنزيل الإصدار '+ver
 pages.forEach(([i,t],n)=>{const x=el('button','','',()=>{page=n;render()});x.dir='ltr';x.append(el('i','',i),el('span','',t));$('nav').append(x)});
 document.querySelectorAll('[data-w]').forEach(x=>x.onclick=()=>api.win(x.dataset.w));
 $('play').onclick=()=>!now?(songs.length?play(songs[0],songs):add()):v.paused?v.play():v.pause();
-v.onplay=()=>$('play').textContent='⏸︎';v.onpause=()=>$('play').textContent='▶︎';v.ondblclick=()=>v.requestFullscreen();v.onclick=()=>$('play').click();
+v.onplay=()=>{$('play').textContent='⏸︎';updateMediaSession()};v.onpause=()=>{$('play').textContent='▶︎';updateMediaSession()};v.ondblclick=()=>v.requestFullscreen();v.onclick=()=>$('play').click();
 $('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);v.onended=()=>repeat?v.play():step(1);
 document.querySelectorAll('.shuf').forEach(x=>x.onclick=()=>{shuffle=!shuffle;document.querySelectorAll('.shuf').forEach(y=>y.classList.toggle('on',shuffle))});
 $('rep').onclick=()=>$('rep').classList.toggle('on',repeat=!repeat);
 const time=s=>[s/60,s%60].map(n=>String(Math.floor(n||0)).padStart(2,'0')).join(':');
-v.ontimeupdate=()=>{$('cur').textContent=time(v.currentTime);$('dur').textContent=time(v.duration);$('seek').value=v.currentTime/v.duration*1000||0};
+v.ontimeupdate=()=>{$('cur').textContent=time(v.currentTime);$('dur').textContent=time(v.duration);$('seek').value=v.currentTime/v.duration*1000||0;updateMediaSession()};
 $('seek').oninput=e=>{if(v.duration)v.currentTime=e.target.value/1000*v.duration};
 $('vol').value=v.volume*100;$('vol').oninput=e=>v.volume=e.target.value/100;
 setTheme(theme);render();
