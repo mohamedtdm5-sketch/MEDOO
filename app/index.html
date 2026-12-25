@@ -1,0 +1,9 @@
+<!doctype html><html lang="ar"><meta charset="utf-8"><title>MIDO</title><link rel="stylesheet" href="style.css">
+<body><aside><div class="brand"><b><span>♫</span> MIDO</b><small dir="rtl">استمع.. واستمتع</small></div><nav id="nav"></nav><img id="foot" alt=""></aside>
+<main><div id="wins"><button data-w="min">—</button><button data-w="max">☐</button><button data-w="close">✕</button></div>
+<header><img id="art" alt=""><video id="v"></video><h1 id="title" dir="auto">MIDO</h1><p id="by" dir="auto">أضف أغانيك من المكتبة</p>
+<div class="row"><span id="cur">00:00</span><input type="range" id="seek" value="0" max="1000"><span id="dur">00:00</span></div>
+<div class="row ctl"><button class="shuf">🔀︎</button><button class="shuf">⤮</button><button id="prev">⏮︎</button><button id="play">▶︎</button><button id="next">⏭︎</button><button id="rep">🔁︎</button><span>🔊︎</span><input type="range" id="vol" max="100"></div></header>
+<section dir="rtl"><h2 id="head"></h2><div id="body"></div></section>
+<div id="upd" dir="rtl" hidden><span></span><button onclick="api.install()">حدّث الآن</button></div></main>
+<script src="app.js"></script></html>
