@@ -7,6 +7,25 @@ app.whenReady().then(()=>{
   app.setAppUserModelId('com.mido.player');
   w=new BrowserWindow({width:980,height:640,minWidth:860,minHeight:580,frame:false,icon:path.join(__dirname,'build/icon.png'),webPreferences:{preload:path.join(__dirname,'preload.js')}});
   w.loadFile('app/index.html');
+    // Windows Bluetooth headphone media buttons
+  const mediaKeys={
+    MediaPlayPause:'play-pause',
+    MediaNextTrack:'next',
+    MediaPreviousTrack:'previous',
+    MediaStop:'pause'
+  };
+
+  for(const [key,action] of Object.entries(mediaKeys)){
+    try{
+      globalShortcut.register(key,()=>{
+        if(w&&!w.isDestroyed()){
+          w.webContents.send('media-key',action);
+        }
+      });
+    }catch(err){
+      console.log('Media key registration failed:',key,err);
+    }
+  }
   autoUpdater.on('update-available',i=>{say('loading',i.version);new Notification({title:'MIDO',body:'يوجد تحديث جديد '+i.version}).show()});
   autoUpdater.on('update-downloaded',i=>{ready=true;say('ready',i.version)});
   autoUpdater.on('update-not-available',()=>say('none'));
