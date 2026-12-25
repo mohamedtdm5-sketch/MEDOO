@@ -1,4 +1,4 @@
-{"name":"mido","productName":"MIDO","version":"1.0.4","description":"MIDO music and video player","author":"MIDO","main":"main.js",
+{"name":"mido","productName":"MIDO","version":"1.0.5","description":"MIDO music and video player","author":"MIDO","main":"main.js",
 "scripts":{"start":"electron .","release":"electron-builder --win --publish always"},
 "dependencies":{"electron-updater":"^6.6.2"},
 "devDependencies":{"electron":"^39.0.0","electron-builder":"^26.0.12"},
