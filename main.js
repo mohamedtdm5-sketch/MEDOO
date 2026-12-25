@@ -1,5 +1,4 @@
-const {app,BrowserWindow,ipcMain,dialog,Notification}=require('electron');
-const {autoUpdater}=require('electron-updater');
+const {app,BrowserWindow,ipcMain,dialog,Notification}=require('electron');const {autoUpdater}=require('electron-updater');
 const path=require('path'),{pathToFileURL}=require('url');
 let w,ready=false;
 if(!app.requestSingleInstanceLock())app.quit();
