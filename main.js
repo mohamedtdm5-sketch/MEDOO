@@ -42,4 +42,5 @@ ipcMain.handle('pick',async()=>{
   const r=await dialog.showOpenDialog(w,{properties:['openFile','multiSelections'],filters:[{name:'أغاني وفيديوهات',extensions:['mp3','wav','ogg','m4a','aac','flac','opus','mp4','webm','m4v','mov','mkv']}]});
   return r.filePaths.map(p=>({url:pathToFileURL(p).href,title:path.parse(p).name,by:path.basename(path.dirname(p))}));
 });
+app.on('will-quit',()=>globalShortcut.unregisterAll());
 app.on('window-all-closed',()=>app.quit());
